@@ -3,10 +3,9 @@ use itertools::Itertools;
 
 advent_of_code::solution!(1);
 
-fn get_sorted_count_id_tuples(mut ids: Vec<u64>) -> Vec<(usize, u64)> {
-    ids.sort_unstable();
-
+fn get_sorted_count_id_tuples(ids: Vec<u64>) -> Vec<(usize, u64)> {
     ids.into_iter()
+        .sorted_unstable()
         .dedup_with_count()
         .sorted_unstable_by(|a, b| b.0.cmp(&a.0))
         .collect::<Vec<(usize, u64)>>()
