@@ -19,14 +19,14 @@ fn ascii_to_index(b: &u8) -> usize {
 }
 
 fn solve_program(input: &[u8]) -> Option<u64> {
-    let mut current = 0; // 'r'
+    let mut prev = 0; // 'r'
     let mut total = 0;
 
     for b in input {
-        let i = ascii_to_index(b);
+        let curr = ascii_to_index(b);
 
-        total += COST_PATTERN[(6 + i - current) % 6] as u64;
-        current = i;
+        total += COST_PATTERN[(6 + curr - prev) % 6] as u64;
+        prev = curr;
     }
 
     Some(total)
