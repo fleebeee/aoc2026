@@ -11,8 +11,9 @@
 | :---: | :---: | :---:  |
 | [Day 1](./src/bin/01.rs) | `19.2µs` | `19.2µs` |
 | [Day 2](./src/bin/02.rs) | `472.0ns` | `2.7µs` |
+| [Day 3](./src/bin/03.rs) | `65.7µs` | `27.3ms` |
 
-**Total: 0.04ms**
+**Total: 27.41ms**
 <!--- benchmarking table --->
 
 ---
