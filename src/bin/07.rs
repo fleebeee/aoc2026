@@ -66,7 +66,7 @@ fn resolve(locations: &HashMap<String, Location>, location: &Location) -> Point 
 }
 
 fn find_by_label(locations: &HashMap<String, Location>, label: String) -> Point {
-    let location = &locations["SHOVEL"];
+    let location = &locations[&label];
 
     resolve(locations, location)
 }
