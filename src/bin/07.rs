@@ -54,7 +54,7 @@ fn parse_input(input: &str) -> HashMap<String, Location> {
 fn resolve(locations: &HashMap<String, Location>, location: &Location) -> Point {
     match location {
         Location::Value(point) => *point,
-        Location::Placeholder(key) => resolve(&locations, &locations[key]),
+        Location::Placeholder(key) => resolve(locations, &locations[key]),
         Location::Offset(offset, location) => *offset + resolve(locations, location),
         Location::Between(a, b) => {
             let point_a = resolve(locations, a);
@@ -80,7 +80,9 @@ pub fn part_one(input: &str) -> Option<String> {
 }
 
 pub fn part_two(input: &str) -> Option<u64> {
-    let values = parse_input(input);
+    // Apparently a recursive approach isn't possible here
+    // and we need to solve a system of linear equations
+    let _values = parse_input(input);
     None
 }
 
