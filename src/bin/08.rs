@@ -36,9 +36,11 @@ pub fn part_one(input: &str) -> Option<String> {
     Some(result)
 }
 
+const L: usize = 100_000_000_000_000;
+
 pub fn part_two(input: &str) -> Option<String> {
     let (seed, start, length) = parse_input(input);
-    let start = 100_000_000_000_000 + start - 1;
+    let start = L + start - 1;
     // The seed is 8 characters long
     // The password:
     // Step 1: 8 + 1
