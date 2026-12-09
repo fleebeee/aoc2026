@@ -31,5 +31,6 @@ pico-args = "0.5.0"
 rayon = "1.12.0"
 regex = "1.13.2"
 tinyjson = "2.5.1"
+z3 = "0.25.0"
 
 # Solution dependencies
