@@ -75,18 +75,10 @@ fn get_candidates(grid: &Grid<Vec<u8>>, point: Point) -> Vec<u8> {
     candidates
 }
 
-fn reduce(mut grid: Grid<Vec<u8>>) -> Option<Grid<Vec<u8>>> {
-    // First pass
-    let mut todo = Vec::with_capacity((grid.width * grid.height) as usize);
-    for y in 0..grid.height {
-        for x in 0..grid.width {
-            todo.push(Point::new(x, y));
-        }
-    }
-
-    // Propagating changes
+fn reduce(mut grid: Grid<Vec<u8>>, mut todo: Vec<Point>) -> Option<Grid<Vec<u8>>> {
+    // Handle propagating changes
     while let Some(point) = todo.pop() {
-        if grid[point].len() == 1 {
+        if grid[point].len() == 1 || grid[point][0] == b'#' {
             continue;
         }
 
@@ -112,13 +104,13 @@ fn count_time(grid: &Grid<Vec<u8>>) -> u64 {
         for x in 0..grid.width {
             let point = Point::new(x, y);
 
-            let multiplier = match grid[point][0] {
-                b'|' => 2,
-                b'-' => 3,
-                b'F' => 5,
-                b'7' => 7,
-                b'L' => 11,
-                b'J' => 13,
+            let multiplier = match grid[point].as_slice() {
+                [b'|'] => 2,
+                [b'-'] => 3,
+                [b'F'] => 5,
+                [b'7'] => 7,
+                [b'L'] => 11,
+                [b'J'] => 13,
                 _ => 0,
             };
 
@@ -151,12 +143,97 @@ pub fn part_one(input: &str) -> Option<u64> {
         }
     }
 
-    grid = reduce(grid).unwrap();
+    let mut todo = Vec::with_capacity((grid.width * grid.height) as usize);
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            todo.push(Point::new(x, y));
+        }
+    }
+
+    grid = reduce(grid, todo).unwrap();
 
     Some(count_time(&grid))
 }
 
-fn dfs(current: Grid<Vec<u8>>) -> Option<Grid<Vec<u8>>> {
+fn walk(grid: &Grid<Vec<u8>>, visited: &mut Vec<bool>, start: Point) -> Option<usize> {
+    // Try to walk through a loop starting from some point
+    let mut todo = (None, start, 0);
+
+    'outer: loop {
+        let (prev, curr, size) = todo;
+
+        if curr == start && prev.is_some() {
+            return Some(size);
+        }
+
+        let index = (curr.y * grid.width + curr.x) as usize;
+        if visited[index] {
+            return None;
+        }
+        visited[index] = true;
+
+        let own = grid[curr][0];
+        let accept_right = [b'-', b'F', b'L'].contains(&own);
+        let accept_down = [b'|', b'F', b'7'].contains(&own);
+        let accept_left = [b'-', b'J', b'7'].contains(&own);
+        let accept_up = [b'|', b'J', b'L'].contains(&own);
+
+        for neighbor in grid.orthogonal_neighbors(curr) {
+            if let Some(prev) = prev
+                && neighbor == prev
+            {
+                continue;
+            }
+
+            if grid[neighbor].len() > 1 || grid[neighbor][0] == b'#' {
+                continue;
+            }
+
+            let other = grid[neighbor][0];
+
+            let acceptable = match neighbor - curr {
+                RIGHT if accept_right => Some([b'J', b'7', b'-']),
+                DOWN if accept_down => Some([b'J', b'L', b'|']),
+                LEFT if accept_left => Some([b'L', b'F', b'-']),
+                UP if accept_up => Some([b'7', b'F', b'|']),
+                _ => None,
+            };
+
+            if let Some(acceptable) = acceptable
+                && acceptable.contains(&other)
+            {
+                todo = (Some(curr), neighbor, size + 1);
+                continue 'outer;
+            }
+        }
+
+        return None;
+    }
+}
+
+fn find_loop(grid: &Grid<Vec<u8>>) -> Option<usize> {
+    let mut visited = vec![false; grid.values.len()];
+
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            let point = Point::new(x, y);
+
+            let index = (y * grid.width + x) as usize;
+            if visited[index] || grid[point].len() > 1 || grid[point][0] == b'#' {
+                continue;
+            }
+
+            if let Some(size) = walk(&grid, &mut visited, point) {
+                return Some(size);
+            }
+        }
+    }
+
+    None
+}
+
+fn dfs(current: Grid<Vec<u8>>, target_size: usize) -> Option<Grid<Vec<u8>>> {
+    // Abort if there's a conflict
     if current
         .values
         .iter()
@@ -165,8 +242,15 @@ fn dfs(current: Grid<Vec<u8>>) -> Option<Grid<Vec<u8>>> {
         return None;
     }
 
-    // TODO: We need to somehow select candidates that cause
-    // the circuit to be a single giant loop
+    // Find any loop in the grid. If one can be found and
+    // it's too small, prune this branch
+    if let Some(size) = find_loop(&current) {
+        if size != target_size {
+            return None;
+        }
+    }
+
+    // Find next cell to mutate
     let next = current
         .values
         .iter()
@@ -175,14 +259,18 @@ fn dfs(current: Grid<Vec<u8>>) -> Option<Grid<Vec<u8>>> {
         .min_by_key(|(_, candidates)| candidates.len());
 
     let Some((index, candidates)) = next else {
+        // There's nothing to mutate, so the grid is complete
         return Some(current);
     };
 
+    // Branch into every variation of this cell
     for &candidate in candidates {
         let mut branch = current.clone();
         branch.values[index] = vec![candidate];
+        let point = Point::new(index as i64 % branch.width, index as i64 / branch.width);
+        let new_todo = branch.orthogonal_neighbors(point);
 
-        if let Some(solution) = reduce(branch).and_then(dfs) {
+        if let Some(solution) = reduce(branch, new_todo).and_then(|b| dfs(b, target_size)) {
             return Some(solution);
         }
     }
@@ -190,9 +278,11 @@ fn dfs(current: Grid<Vec<u8>>) -> Option<Grid<Vec<u8>>> {
     None
 }
 
+// Could be faster if we used bitmasks instead of vectors for everything
 pub fn part_two(input: &str) -> Option<u64> {
     let seed = Grid::parse(input);
     let mut grid = Grid::new(seed.width, seed.height, vec![]);
+    let target_size = seed.values.iter().filter(|&&c| c != b'#').count();
 
     // Setup
     for y in 0..grid.height {
@@ -212,23 +302,17 @@ pub fn part_two(input: &str) -> Option<u64> {
         }
     }
 
-    grid = reduce(grid).unwrap();
+    // First pass
+    let mut todo = Vec::with_capacity((grid.width * grid.height) as usize);
+    for y in 0..grid.height {
+        for x in 0..grid.width {
+            todo.push(Point::new(x, y));
+        }
+    }
 
-    let grid = dfs(grid).unwrap();
+    grid = reduce(grid, todo).unwrap();
 
-    //     for y in 0..grid.height {
-    //         for x in 0..grid.width {
-    //             let point = Point::new(x, y);
-    //
-    //             if grid[point].len() == 1 {
-    //                 print!("{}", grid[point][0] as char);
-    //             } else {
-    //                 print!("{}", grid[point].len());
-    //             }
-    //         }
-    //         println!();
-    //     }
-    //     println!();
+    let grid = dfs(grid, target_size).unwrap();
 
     Some(count_time(&grid))
 }
@@ -240,12 +324,12 @@ mod tests {
     #[test]
     fn test_part_one() {
         let result = part_one(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, Some(290521));
+        assert_eq!(result, Some(1853455));
     }
 
     #[test]
     fn test_part_two() {
         let result = part_two(&advent_of_code::template::read_file("examples", DAY));
-        assert_eq!(result, None);
+        assert_eq!(result, Some(2663193));
     }
 }
