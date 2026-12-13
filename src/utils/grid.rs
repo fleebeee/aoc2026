@@ -112,6 +112,14 @@ impl<T: PartialEq> Grid<T> {
     }
 }
 
+impl<T> Grid<T> {
+    pub fn points(&self) -> impl Iterator<Item = Point> {
+        (0..self.values.len())
+            .map(|i| Point::new(i as i64 % self.width, i as i64 / self.width))
+            .into_iter()
+    }
+}
+
 impl<T> Index<Point> for Grid<T> {
     type Output = T;
 
