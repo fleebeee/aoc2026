@@ -18,9 +18,9 @@
 | [Day 7](./src/bin/07.rs) | `73.1µs` | `18.1ms` |
 | [Day 8](./src/bin/08.rs) | `993.0ns` | `1.1ms` |
 | [Day 9](./src/bin/09.rs) | `1.9ms` | `961.9ms` |
-| [Day 10](./src/bin/10.rs) | `80.3µs` | `40.5ms` |
+| [Day 10](./src/bin/10.rs) | `78.7µs` | `24.7ms` |
 
-**Total: 1082.12ms**
+**Total: 1066.32ms**
 <!--- benchmarking table --->
 
 ---

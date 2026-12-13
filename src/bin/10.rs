@@ -1,3 +1,4 @@
+use rayon::prelude::*;
 use std::collections::VecDeque;
 
 use advent_of_code::utils::{
@@ -139,7 +140,7 @@ pub fn part_two(input: &str) -> Option<u64> {
     let grids = parse_input(input);
 
     let result = grids
-        .iter()
+        .par_iter()
         .filter_map(|grid| {
             let starts = find_symbols(&grid, b'@');
             let ends = find_symbols(&grid, b'S');
